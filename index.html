@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎄 С Новым Годом! 🎄</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    overflow: hidden;
+    background: #0a0a2e;
+    color: #fff;
+  }
+  canvas#fireworks {
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .scene-wrap { position: fixed; inset: 0; z-index: 1; }
+  .scene-wrap svg { width: 100%; height: 100%; display: block; }
+
+  /* Снег */
+  .snow {
+    position: fixed; inset: 0; z-index: 2;
+    pointer-events: none; overflow: hidden;
+  }
+  .snowflake {
+    position: absolute; top: -20px;
+    color: #fff; user-select: none;
+    animation: fall linear infinite;
+    opacity: 0.9;
+    text-shadow: 0 0 5px rgba(255,255,255,0.8);
+  }
+  @keyframes fall {
+    to { transform: translateY(105vh) rotate(360deg); }
+  }
+
+  /* Анимации персонажей */
+  .char-bob { transition: none; }
+  .char-bob.walk { animation: walk-bob 0.55s ease-in-out infinite alternate; }
+  .char-bob.fly  { animation: fly-bob 0.8s ease-in-out infinite alternate; }
+  .char-bob.joy  { animation: joy-bob 0.5s ease-in-out infinite alternate; }
+
+  @keyframes walk-bob {
+    from { transform: translateY(0); }
+    to   { transform: translateY(-3px); }
+  }
+  @keyframes fly-bob {
+    from { transform: translateY(-5px); }
+    to   { transform: translateY(5px); }
+  }
+  @keyframes joy-bob {
+    from { transform: translateY(0); }
+    to   { transform: translateY(-9px); }
+  }
+
+  /* UI */
+  .ui {
+    position: relative; z-index: 4;
+    height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: space-between;
+    padding: 20px; text-align: center;
+    pointer-events: none;
+  }
+  .ui > * { pointer-events: auto; }
+
+  h1 {
+    font-size: clamp(1.4rem, 3vw, 2.5rem);
+    text-shadow: 0 0 20px #ffcc00, 0 0 40px #ff8800;
+    letter-spacing: 2px;
+    animation: glow 2s ease-in-out infinite alternate;
+  }
+  @keyframes glow {
+    from { text-shadow: 0 0 15px #ffcc00, 0 0 30px #ff8800; }
+    to   { text-shadow: 0 0 30px #ffcc00, 0 0 60px #ff6600; }
+  }
+
+  .countdown {
+    display: flex; gap: clamp(8px, 2vw, 20px);
+    margin-top: 10px;
+    flex-wrap: wrap; justify-content: center;
+  }
+  .unit {
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 14px;
+    padding: clamp(8px, 1.5vw, 16px) clamp(10px, 2vw, 22px);
+    min-width: clamp(60px, 12vw, 110px);
+    box-shadow: 0 4px 30px rgba(0,0,0,0.4), inset 0 0 20px rgba(255,204,0,0.1);
+  }
+  .unit .num {
+    font-size: clamp(1.5rem, 4vw, 3rem);
+    font-weight: 700; color: #ffe066;
+    text-shadow: 0 0 15px #ffaa00;
+    font-variant-numeric: tabular-nums;
+  }
+  .unit .label {
+    font-size: clamp(0.6rem, 1.2vw, 0.85rem);
+    text-transform: uppercase; letter-spacing: 1px;
+    opacity: 0.75; margin-top: 4px;
+  }
+
+  /* ====== ПАНЕЛЬ НАСТРОЕК: НЕВИДИМА, ВСПЛЫВАЕТ ПРИ НАВЕДЕНИИ ====== */
+  /* Убрал transform-сдвиг, чтобы hover не «дрожал» у края панели */
+  .controls {
+    background: rgba(10,10,40,0.75);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 14px;
+    padding: 12px 16px;
+    display: flex; gap: 10px; align-items: center;
+    flex-wrap: wrap; justify-content: center;
+    font-size: 0.9rem;
+    box-shadow: 0 4px 30px rgba(0,0,0,0.4);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    cursor: default;
+    pointer-events: auto;
+  }
+  .controls:hover,
+  .controls:focus-within {
+    opacity: 1;
+  }
+
+  .controls input {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: #fff; padding: 6px 10px;
+    border-radius: 8px; font-size: 0.9rem;
+    font-family: inherit;
+  }
+  .controls button {
+    background: linear-gradient(135deg, #ff4466, #ff8800);
+    border: none; color: #fff;
+    padding: 8px 14px; border-radius: 8px;
+    cursor: pointer; font-weight: 600;
+    font-family: inherit;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 0 15px rgba(255,100,0,0.4);
+  }
+  .controls button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 25px rgba(255,100,0,0.7);
+  }
+  .controls button.alt {
+    background: linear-gradient(135deg, #4488ff, #44ccff);
+    box-shadow: 0 0 15px rgba(80,150,255,0.4);
+  }
+
+  /* ====== ТОСТ: держится 3 часа ====== */
+  .toast {
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    font-size: clamp(1.2rem, 5.5vw, 3.5rem);
+    font-weight: 900; color: #fff;
+    text-shadow: 0 0 20px #ffcc00, 0 0 40px #ff6600, 0 0 60px #ff0000;
+    z-index: 10; pointer-events: none;
+    white-space: nowrap; letter-spacing: 2px;
+    text-align: center;
+    opacity: 0;
+  }
+  .toast.show {
+    animation: pop 0.9s cubic-bezier(.2,1.4,.4,1) forwards;
+  }
+  @keyframes pop {
+    0%   { transform: translate(-50%, -50%) scale(0);    opacity: 0; }
+    60%  { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(1);    opacity: 1; }
+  }
+  .toast.hide {
+    animation: hide-toast 2s ease-out forwards;
+  }
+  @keyframes hide-toast {
+    from { transform: translate(-50%, -50%) scale(1);   opacity: 1; }
+    to   { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="fireworks"></canvas>
+
+<div class="scene-wrap">
+  <svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#050522"/>
+        <stop offset="60%" stop-color="#1a1a4e"/>
+        <stop offset="100%" stop-color="#2a2a6e"/>
+      </linearGradient>
+      <radialGradient id="moonGlow">
+        <stop offset="0%" stop-color="#fffde0" stop-opacity="1"/>
+        <stop offset="40%" stop-color="#fffde0" stop-opacity="0.4"/>
+        <stop offset="100%" stop-color="#fffde0" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="snowG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#eef4ff"/>
+        <stop offset="100%" stop-color="#b8c8e8"/>
+      </linearGradient>
+      <linearGradient id="treeG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#1a7a1a"/>
+        <stop offset="100%" stop-color="#0d4d0d"/>
+      </linearGradient>
+      <linearGradient id="houseWall" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#8b5a3c"/>
+        <stop offset="100%" stop-color="#6b3a1c"/>
+      </linearGradient>
+      <linearGradient id="houseRoof" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#c04848"/>
+        <stop offset="100%" stop-color="#8b2020"/>
+      </linearGradient>
+    </defs>
+
+    <rect width="800" height="450" fill="url(#sky)"/>
+
+    <!-- звёзды -->
+    <g fill="#fff">
+      <circle cx="40" cy="40" r="1.2"/><circle cx="120" cy="70" r="0.8"/>
+      <circle cx="200" cy="30" r="1.5"/><circle cx="280" cy="90" r="1"/>
+      <circle cx="350" cy="50" r="1.3"/><circle cx="430" cy="20" r="1"/>
+      <circle cx="500" cy="70" r="1.5"/><circle cx="560" cy="40" r="0.9"/>
+      <circle cx="640" cy="110" r="1.2"/><circle cx="720" cy="50" r="1.4"/>
+      <circle cx="770" cy="90" r="1"/>
+      <circle cx="80" cy="130" r="0.8"/><circle cx="180" cy="150" r="1.1"/>
+      <circle cx="320" cy="130" r="0.9"/><circle cx="470" cy="140" r="1.2"/>
+      <circle cx="600" cy="160" r="1"/><circle cx="700" cy="170" r="0.8"/>
+      <circle cx="760" cy="200" r="1.1"/>
+    </g>
+
+    <!-- луна -->
+    <circle cx="650" cy="100" r="70" fill="url(#moonGlow)"/>
+    <circle cx="650" cy="100" r="32" fill="#fffde0"/>
+    <circle cx="638" cy="92" r="5" fill="#e8e0b0" opacity="0.6"/>
+    <circle cx="660" cy="108" r="4" fill="#e8e0b0" opacity="0.6"/>
+    <circle cx="655" cy="90" r="3" fill="#e8e0b0" opacity="0.5"/>
+
+    <!-- холмы -->
+    <path d="M0 330 Q150 290 300 320 T600 320 T800 300 L800 450 L0 450 Z" fill="#1a2a5a"/>
+    <path d="M0 360 Q200 345 400 355 T800 350 L800 450 L0 450 Z" fill="url(#snowG)"/>
+
+    <!-- домик -->
+    <g transform="translate(80, 280)">
+      <rect x="0" y="60" width="110" height="80" fill="url(#houseWall)"/>
+      <polygon points="-10,60 55,10 120,60" fill="url(#houseRoof)"/>
+      <polygon points="-10,60 55,10 120,60" fill="#fff" opacity="0.15"/>
+      <rect x="75" y="15" width="14" height="30" fill="#6b3a1c"/>
+      <rect x="73" y="12" width="18" height="6" fill="#4a2a10"/>
+      <circle cx="82" cy="5" r="6" fill="#fff" opacity="0.4"/>
+      <circle cx="86" cy="-8" r="8" fill="#fff" opacity="0.3"/>
+      <circle cx="90" cy="-22" r="10" fill="#fff" opacity="0.2"/>
+      <rect x="45" y="100" width="22" height="40" fill="#3a2010" rx="2"/>
+      <circle cx="62" cy="122" r="2" fill="#ffcc00"/>
+      <rect x="10" y="80" width="22" height="22" fill="#ffdd77" rx="2"/>
+      <rect x="80" y="80" width="22" height="22" fill="#ffdd77" rx="2"/>
+      <line x1="21" y1="80" x2="21" y2="102" stroke="#3a2010" stroke-width="2"/>
+      <line x1="10" y1="91" x2="32" y2="91" stroke="#3a2010" stroke-width="2"/>
+      <line x1="91" y1="80" x2="91" y2="102" stroke="#3a2010" stroke-width="2"/>
+      <line x1="80" y1="91" x2="102" y2="91" stroke="#3a2010" stroke-width="2"/>
+    </g>
+
+    <!-- ёлка -->
+    <g transform="translate(400, 180)">
+      <rect x="-12" y="180" width="24" height="40" fill="#5c3a1e"/>
+      <polygon points="0,0 -55,90 55,90" fill="url(#treeG)"/>
+      <polygon points="0,50 -70,140 70,140" fill="url(#treeG)"/>
+      <polygon points="0,105 -85,190 85,190" fill="url(#treeG)"/>
+      <polygon points="0,0 -30,50 30,50" fill="#fff" opacity="0.15"/>
+      <circle cx="0" cy="60" r="7" fill="#ff2244"/>
+      <circle cx="-28" cy="105" r="7" fill="#ffcc00"/>
+      <circle cx="28" cy="115" r="7" fill="#44aaff"/>
+      <circle cx="-10" cy="140" r="8" fill="#ff44cc"/>
+      <circle cx="40" cy="155" r="7" fill="#44ff88"/>
+      <circle cx="-45" cy="160" r="7" fill="#ffaa00"/>
+      <circle cx="0" cy="175" r="8" fill="#ff2244"/>
+      <circle cx="55" cy="180" r="6" fill="#ffcc00"/>
+      <circle cx="-60" cy="182" r="6" fill="#44aaff"/>
+      <g transform="translate(0, -10)">
+        <polygon points="0,-18 5,-5 18,-5 8,4 12,18 0,10 -12,18 -8,4 -18,-5 -5,-5"
+                 fill="#ffdd00" stroke="#ffaa00" stroke-width="1.5"/>
+      </g>
+    </g>
+
+    <!-- снеговик -->
+    <g transform="translate(640, 340)">
+      <ellipse cx="0" cy="0" rx="32" ry="30" fill="#fff"/>
+      <ellipse cx="0" cy="-38" rx="24" ry="22" fill="#fff"/>
+      <circle cx="0" cy="-68" r="18" fill="#fff"/>
+      <circle cx="-6" cy="-72" r="2.5" fill="#000"/>
+      <circle cx="6" cy="-72" r="2.5" fill="#000"/>
+      <polygon points="0,-66 16,-64 0,-62" fill="#ff8800"/>
+      <circle cx="0" cy="-42" r="2.5" fill="#000"/>
+      <circle cx="0" cy="-32" r="2.5" fill="#000"/>
+      <circle cx="0" cy="-18" r="2.5" fill="#000"/>
+      <rect x="-14" y="-90" width="28" height="4" fill="#000"/>
+      <rect x="-9" y="-108" width="18" height="18" fill="#000"/>
+      <path d="M-16,-58 Q0,-50 16,-58 L18,-48 Q0,-42 -18,-48 Z" fill="#cc2222"/>
+      <rect x="12" y="-56" width="6" height="16" fill="#cc2222"/>
+      <line x1="-24" y1="-40" x2="-48" y2="-55" stroke="#5c3a1e" stroke-width="3" stroke-linecap="round"/>
+      <line x1="24" y1="-40" x2="48" y2="-55" stroke="#5c3a1e" stroke-width="3" stroke-linecap="round"/>
+    </g>
+
+    <!-- подарки -->
+    <g transform="translate(320, 380)">
+      <rect x="0" y="0" width="28" height="24" fill="#cc2244" rx="2"/>
+      <rect x="12" y="0" width="4" height="24" fill="#ffdd00"/>
+      <rect x="0" y="10" width="28" height="4" fill="#ffdd00"/>
+    </g>
+    <g transform="translate(480, 385)">
+      <rect x="0" y="0" width="22" height="20" fill="#22aa44" rx="2"/>
+      <rect x="9" y="0" width="4" height="20" fill="#ffdd00"/>
+      <rect x="0" y="8" width="22" height="4" fill="#ffdd00"/>
+    </g>
+
+    <!-- СЛОЙ ПЕРСОНАЖЕЙ -->
+    <g id="characters"></g>
+  </svg>
+</div>
+
+<div class="snow" id="snow"></div>
+
+<div class="ui">
+  <header>
+    <h1>🎄 До Нового Года 🎄</h1>
+  </header>
+
+  <div>
+    <div class="countdown" id="countdown">
+      <div class="unit"><div class="num" id="days">0</div><div class="label">дней</div></div>
+      <div class="unit"><div class="num" id="hours">00</div><div class="label">часов</div></div>
+      <div class="unit"><div class="num" id="minutes">00</div><div class="label">минут</div></div>
+      <div class="unit"><div class="num" id="seconds">00</div><div class="label">секунд</div></div>
+    </div>
+  </div>
+
+  <!-- Панель настроек (невидима, всплывает при наведении) -->
+  <div class="controls" id="controls">
+    <span>🕒 Время:</span>
+    <span id="currentTime" style="font-variant-numeric:tabular-nums;color:#ffe066;font-weight:600;">--:--:--</span>
+    <input type="time" id="timeInput" step="1">
+    <button id="setBtn">Установить</button>
+    <button id="resetBtn" class="alt">Реальное время</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">🎉 С НОВЫМ ГОДОМ! 🎉</div>
+
+<script>
+/* ============================================================
+   1. СНЕГ
+   ============================================================ */
+const snowContainer = document.getElementById('snow');
+const snowChars = ['❄','❅','❆','•','✻','*'];
+for (let i = 0; i < 70; i++) {
+  const flake = document.createElement('div');
+  flake.className = 'snowflake';
+  flake.textContent = snowChars[Math.floor(Math.random() * snowChars.length)];
+  flake.style.left = Math.random() * 100 + '%';
+  flake.style.fontSize = (8 + Math.random() * 18) + 'px';
+  flake.style.animationDuration = (6 + Math.random() * 12) + 's';
+  flake.style.animationDelay = (-Math.random() * 18) + 's';
+  flake.style.opacity = 0.4 + Math.random() * 0.6;
+  snowContainer.appendChild(flake);
+}
+
+/* ============================================================
+   2. ФЕЙЕРВЕРКИ
+   ============================================================ */
+const canvas = document.getElementById('fireworks');
+const ctx = canvas.getContext('2d');
+let particles = [];
+let fireworksTimer = null;
+let fireworksRunning = false;
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function launchFirework(x, y) {
+  x = x ?? Math.random() * canvas.width;
+  y = y ?? Math.random() * canvas.height * 0.55 + canvas.height * 0.05;
+  const hue = Math.random() * 360;
+  const count = 60 + Math.floor(Math.random() * 60);
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 5 + 1;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 1,
+      decay: 0.008 + Math.random() * 0.012,
+      color: `hsl(${hue + Math.random() * 80}, 100%, ${55 + Math.random() * 20}%)`,
+      size: 1.5 + Math.random() * 2.5
+    });
+  }
+  particles.push({ x, y, vx: 0, vy: 0, life: 0.35, decay: 0.035,
+                   color: '#ffffff', size: 14 });
+  if (particles.length > 6000) particles.splice(0, particles.length - 6000);
+}
+
+function animateFireworks() {
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.globalCompositeOperation = 'lighter';
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.04;
+    p.vx *= 0.985;
+    p.vy *= 0.985;
+    p.life -= p.decay;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * p.life + 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(animateFireworks);
+}
+animateFireworks();
+
+function startFireworksShow() {
+  if (fireworksRunning) return;
+  fireworksRunning = true;
+  function scheduleNext() {
+    launchFirework();
+    if (Math.random() < 0.35) launchFirework();
+    const delay = 150 + Math.random() * 350;
+    fireworksTimer = setTimeout(scheduleNext, delay);
+  }
+  scheduleNext();
+  showToast();
+  setTimeout(() => stopFireworksShow(), 45000);
+}
+function stopFireworksShow() {
+  fireworksRunning = false;
+  if (fireworksTimer) clearTimeout(fireworksTimer);
+}
+
+/* Тост: держится 3 часа */
+let toastHideTimer = null;
+
+function clearToast() {
+  const toast = document.getElementById('toast');
+  toast.classList.remove('show', 'hide');
+  if (toastHideTimer) {
+    clearTimeout(toastHideTimer);
+    toastHideTimer = null;
+  }
+}
+
+function showToast() {
+  const toast = document.getElementById('toast');
+  toast.classList.remove('show', 'hide');
+  void toast.offsetWidth;
+  toast.classList.add('show');
+
+  if (toastHideTimer) clearTimeout(toastHideTimer);
+  toastHideTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    toast.classList.add('hide');
+  }, 3 * 60 * 60 * 1000);
+}
+
+/* ============================================================
+   3. ЗВУК КУРАНТОВ (включён по умолчанию)
+   ============================================================ */
+let audioCtx = null;
+let audioUnlocked = false;
+
+function initAudio() {
+  try {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    if (audioCtx.state === 'running') audioUnlocked = true;
+  } catch (e) { console.warn('Audio:', e); }
+}
+
+function ensureAudio() {
+  initAudio();
+  if (audioCtx && audioCtx.state === 'running') audioUnlocked = true;
+}
+
+initAudio();
+
+setInterval(() => {
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().then(() => { audioUnlocked = true; }).catch(() => {});
+  }
+}, 1000);
+
+['click', 'touchstart', 'keydown', 'mousedown', 'pointerdown'].forEach(ev => {
+  document.addEventListener(ev, ensureAudio, { once: true });
+});
+
+function playBell(freq, duration = 2.8, when = 0) {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime + when;
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine'; osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(0.35, t + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + duration + 0.1);
+
+  const osc2 = audioCtx.createOscillator();
+  const gain2 = audioCtx.createGain();
+  osc2.type = 'sine'; osc2.frequency.value = freq * 2.76;
+  gain2.gain.setValueAtTime(0, t);
+  gain2.gain.linearRampToValueAtTime(0.12, t + 0.008);
+  gain2.gain.exponentialRampToValueAtTime(0.001, t + duration * 0.4);
+  osc2.connect(gain2).connect(audioCtx.destination);
+  osc2.start(t); osc2.stop(t + duration * 0.4 + 0.1);
+
+  const osc3 = audioCtx.createOscillator();
+  const gain3 = audioCtx.createGain();
+  osc3.type = 'sine'; osc3.frequency.value = freq * 5.4;
+  gain3.gain.setValueAtTime(0, t);
+  gain3.gain.linearRampToValueAtTime(0.06, t + 0.005);
+  gain3.gain.exponentialRampToValueAtTime(0.001, t + duration * 0.2);
+  osc3.connect(gain3).connect(audioCtx.destination);
+  osc3.start(t); osc3.stop(t + duration * 0.2 + 0.1);
+}
+
+function startChimes() {
+  ensureAudio();
+  if (!audioCtx) return;
+  const notes = [523, 587, 659, 523, 659, 698, 784, 659, 523, 587, 659, 784];
+  for (let i = 0; i < 12; i++) playBell(notes[i], 2.8, i * 5);
+}
+
+/* ============================================================
+   4. ВРЕМЯ
+   ============================================================ */
+let timeOffset = 0;
+const getNow = () => new Date(Date.now() + timeOffset);
+
+function getTarget(now) {
+  const year = now.getFullYear();
+  const jan1 = new Date(year, 0, 1, 0, 0, 0, 0);
+  if (now < jan1) return jan1;
+  return new Date(year + 1, 0, 1, 0, 0, 0, 0);
+}
+
+const pad = n => String(n).padStart(2, '0');
+
+const state = {
+  chimesDoneFor: null,
+  fireworksDoneFor: null
+};
+
+/* ============================================================
+   5. ПЕРСОНАЖИ
+   ============================================================ */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const charactersLayer = document.getElementById('characters');
+
+const C = (cx, cy, r, fill) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>`;
+const E = (cx, cy, rx, ry, fill) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}"/>`;
+const R = (x, y, w, h, fill, rx=0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}"/>`;
+const P = (pts, fill) => `<polygon points="${pts}" fill="${fill}"/>`;
+const L = (x1, y1, x2, y2, stroke, w=2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round"/>`;
+
+const CHARACTER_DEFS = {
+  bear: {
+    isFlying: false,
+    svg: () => `
+      ${E(0, -25, 24, 18, '#6b4423')}
+      ${C(18, -35, 13, '#6b4423')}
+      ${C(12, -46, 4, '#6b4423')}
+      ${C(24, -46, 4, '#6b4423')}
+      ${C(12, -46, 2, '#a0704a')}
+      ${C(24, -46, 2, '#a0704a')}
+      ${E(24, -32, 7, 5, '#a0704a')}
+      ${C(28, -33, 1.8, '#1a1a1a')}
+      ${C(21, -38, 1.5, '#1a1a1a')}
+      ${E(-15, -7, 5, 7, '#6b4423')}
+      ${E(-5, -7, 5, 7, '#6b4423')}
+      ${E(8, -7, 5, 7, '#6b4423')}
+      ${E(18, -7, 5, 7, '#6b4423')}
+      ${C(-25, -35, 4, '#6b4423')}
+    `
+  },
+  bullfinch: {
+    isFlying: true,
+    svg: () => `
+      ${E(0, -15, 12, 10, '#c41e3a')}
+      ${C(8, -25, 7, '#1a1a1a')}
+      ${C(0, -15, 8, '#ff2244')}
+      ${P('13,-24 18,-23 13,-22', '#ffaa00')}
+      ${C(10, -26, 1.5, '#fff')}
+      ${C(10, -26, 0.8, '#1a1a1a')}
+      ${P('-12,-12 -22,-8 -12,-6', '#1a1a1a')}
+      ${E(-3, -18, 8, 4, '#1a1a1a')}
+    `
+  },
+  bunny: {
+    isFlying: false,
+    svg: () => `
+      ${E(0, -20, 14, 18, '#f0f0f0')}
+      ${C(10, -38, 11, '#f0f0f0')}
+      ${E(5, -55, 3, 10, '#f0f0f0')}
+      ${E(14, -55, 3, 10, '#f0f0f0')}
+      ${E(5, -55, 1.5, 7, '#ffaacc')}
+      ${E(14, -55, 1.5, 7, '#ffaacc')}
+      ${C(14, -40, 2, '#1a1a1a')}
+      ${C(20, -36, 1.5, '#ff88aa')}
+      ${C(-16, -25, 5, '#ffffff')}
+      ${E(-5, -6, 5, 6, '#f0f0f0')}
+      ${E(8, -6, 5, 6, '#f0f0f0')}
+    `
+  },
+  fox: {
+    isFlying: false,
+    svg: () => `
+      ${E(-25, -28, 12, 6, '#e87a2c')}
+      ${C(-35, -25, 4, '#ffffff')}
+      ${E(0, -22, 22, 14, '#e87a2c')}
+      ${E(0, -15, 16, 6, '#ffffff')}
+      ${C(20, -28, 10, '#e87a2c')}
+      ${P('15,-38 12,-48 20,-38', '#e87a2c')}
+      ${P('22,-38 25,-48 30,-38', '#e87a2c')}
+      ${P('16,-39 14,-46 19,-39', '#1a1a1a')}
+      ${P('23,-39 25,-46 28,-39', '#1a1a1a')}
+      ${E(26, -24, 6, 3, '#e87a2c')}
+      ${C(30, -24, 1.5, '#1a1a1a')}
+      ${C(22, -30, 1.5, '#1a1a1a')}
+      ${E(-15, -7, 5, 7, '#e87a2c')}
+      ${E(-5, -7, 5, 7, '#e87a2c')}
+      ${E(8, -7, 5, 7, '#e87a2c')}
+      ${E(18, -7, 5, 7, '#e87a2c')}
+    `
+  },
+  deer: {
+    isFlying: false,
+    svg: () => `
+      ${E(0, -32, 22, 16, '#8b5a3c')}
+      ${E(0, -22, 16, 6, '#b07050')}
+      ${E(15, -55, 10, 8, '#8b5a3c')}
+      ${P('10,-60 8,-70 14,-62', '#8b5a3c')}
+      ${P('20,-60 22,-70 16,-62', '#8b5a3c')}
+      ${L(12, -63, 5, -80, '#5c3a1e', 2)}
+      ${L(5, -80, 2, -92, '#5c3a1e', 2)}
+      ${L(5, -80, -4, -85, '#5c3a1e', 2)}
+      ${L(18, -63, 25, -80, '#5c3a1e', 2)}
+      ${L(25, -80, 28, -92, '#5c3a1e', 2)}
+      ${L(25, -80, 34, -85, '#5c3a1e', 2)}
+      ${C(22, -56, 1.5, '#1a1a1a')}
+      ${C(24, -52, 1.5, '#1a1a1a')}
+      ${C(-22, -42, 3, '#ffffff')}
+      ${E(-15, -10, 4, 10, '#8b5a3c')}
+      ${E(-8, -10, 4, 10, '#8b5a3c')}
+      ${E(8, -10, 4, 10, '#8b5a3c')}
+      ${E(15, -10, 4, 10, '#8b5a3c')}
+      ${E(-15, -2, 4, 3, '#3a2010')}
+      ${E(-8, -2, 4, 3, '#3a2010')}
+      ${E(8, -2, 4, 3, '#3a2010')}
+      ${E(15, -2, 4, 3, '#3a2010')}
+    `
+  },
+  wolf: {
+    isFlying: false,
+    svg: () => `
+      ${E(-24, -30, 10, 5, '#808080')}
+      ${C(-32, -30, 3, '#404040')}
+      ${E(0, -25, 22, 15, '#808080')}
+      ${E(0, -18, 14, 5, '#c0c0c0')}
+      ${C(20, -30, 12, '#808080')}
+      ${P('14,-42 12,-52 18,-42', '#808080')}
+      ${P('22,-42 24,-52 30,-42', '#808080')}
+      ${P('15,-43 14,-50 17,-43', '#404040')}
+      ${P('23,-43 25,-50 29,-43', '#404040')}
+      ${E(28, -28, 6, 4, '#808080')}
+      ${C(32, -28, 1.5, '#1a1a1a')}
+      ${C(22, -34, 1.8, '#ffcc00')}
+      ${E(-15, -7, 5, 7, '#808080')}
+      ${E(-5, -7, 5, 7, '#808080')}
+      ${E(8, -7, 5, 7, '#808080')}
+      ${E(18, -7, 5, 7, '#808080')}
+    `
+  },
+  owl: {
+    isFlying: true,
+    svg: () => `
+      ${E(0, -20, 12, 14, '#ffffff')}
+      ${C(0, -28, 10, '#ffffff')}
+      ${P('7,-38 5,-43 10,-36', '#ffffff')}
+      ${P('-7,-38 -5,-43 -10,-36', '#ffffff')}
+      ${E(0, -28, 9, 8, '#f5f5ff')}
+      ${C(-4, -28, 2.5, '#ffcc00')}
+      ${C(4, -28, 2.5, '#ffcc00')}
+      ${C(-4, -28, 1.2, '#1a1a1a')}
+      ${C(4, -28, 1.2, '#1a1a1a')}
+      ${P('0,-25 -2,-22 2,-22', '#ffaa00')}
+      ${E(-11, -15, 5, 10, '#e0e0f0')}
+      ${E(11, -15, 5, 10, '#e0e0f0')}
+      ${E(-3, 0, 2, 1.5, '#ffaa00')}
+      ${E(3, 0, 2, 1.5, '#ffaa00')}
+    `
+  },
+  ded_moroz: {
+    isFlying: false,
+    svg: () => `
+      ${L(24, -55, 24, -5, '#8b5a3c', 3)}
+      ${C(24, -60, 5, '#ffffff')}
+      ${R(-12, -22, 9, 22, '#1a1a1a', 2)}
+      ${R(3, -22, 9, 22, '#1a1a1a', 2)}
+      ${R(-16, -55, 32, 38, '#cc2222', 5)}
+      ${R(-16, -35, 32, 5, '#1a1a1a')}
+      ${R(-5, -36, 10, 7, '#ffcc00', 1)}
+      ${R(-17, -20, 34, 5, '#ffffff', 2)}
+      ${R(-3, -55, 6, 38, '#ffffff')}
+      ${R(-22, -50, 8, 20, '#cc2222', 3)}
+      ${R(14, -50, 8, 20, '#cc2222', 3)}
+      ${C(-18, -30, 4, '#ffffff')}
+      ${C(18, -30, 4, '#ffffff')}
+      ${C(0, -66, 12, '#ffd0a0')}
+      ${C(-4, -68, 1.5, '#1a1a1a')}
+      ${C(4, -68, 1.5, '#1a1a1a')}
+      ${C(0, -64, 2, '#ff8888')}
+      ${E(-5, -60, 5, 2, '#ffffff')}
+      ${E(5, -60, 5, 2, '#ffffff')}
+      ${E(0, -55, 10, 8, '#ffffff')}
+      ${P('-12,-75 0,-95 12,-75', '#cc2222')}
+      ${R(-13, -77, 26, 4, '#ffffff', 2)}
+      ${C(0, -96, 4, '#ffffff')}
+    `
+  },
+  snegurochka: {
+    isFlying: false,
+    svg: () => `
+      <!-- сапожки -->
+      ${R(-10, -17, 8, 17, '#ffffff', 2)}
+      ${R(2, -17, 8, 17, '#ffffff', 2)}
+      <!-- платье -->
+      ${P('-18,-10 -12,-52 12,-52 18,-10', '#4477cc')}
+      ${R(-18, -14, 36, 5, '#ffffff', 2)}
+      ${R(-14, -32, 28, 4, '#ffffff')}
+      ${R(-13, -52, 26, 5, '#ffffff', 2)}
+      <!-- рукава -->
+      ${R(-22, -45, 8, 18, '#4477cc', 3)}
+      ${R(14, -45, 8, 18, '#4477cc', 3)}
+      ${C(-18, -27, 4, '#ffffff')}
+      ${C(18, -27, 4, '#ffffff')}
+
+      <!-- ЛЕВАЯ КОСА -->
+      ${E(-11, -58, 3.5, 5, '#ffdd55')}
+      ${E(-12.5, -52, 3.5, 5, '#f5cc44')}
+      ${E(-13.5, -46, 3.5, 5, '#ffdd55')}
+      ${E(-14, -40, 3, 4.5, '#f5cc44')}
+      ${E(-14.5, -34, 3, 4.5, '#ffdd55')}
+      ${E(-15, -28, 2.5, 4, '#f5cc44')}
+      ${P('-19,-25 -15,-23 -19,-21', '#cc2222')}
+      ${P('-11,-25 -15,-23 -11,-21', '#cc2222')}
+      ${C(-15, -23, 1.8, '#cc2222')}
+
+      <!-- ПРАВАЯ КОСА -->
+      ${E(11, -58, 3.5, 5, '#ffdd55')}
+      ${E(12.5, -52, 3.5, 5, '#f5cc44')}
+      ${E(13.5, -46, 3.5, 5, '#ffdd55')}
+      ${E(14, -40, 3, 4.5, '#f5cc44')}
+      ${E(14.5, -34, 3, 4.5, '#ffdd55')}
+      ${E(15, -28, 2.5, 4, '#f5cc44')}
+      ${P('19,-25 15,-23 19,-21', '#cc2222')}
+      ${P('11,-25 15,-23 11,-21', '#cc2222')}
+      ${C(15, -23, 1.8, '#cc2222')}
+
+      <!-- ГОЛОВА -->
+      ${C(0, -64, 11, '#ffd0a0')}
+      ${P('-11,-68 -8,-81 8,-81 11,-68', '#ffdd55')}
+      ${E(-10, -62, 2.5, 5, '#ffdd55')}
+      ${E(10, -62, 2.5, 5, '#ffdd55')}
+      ${C(-3, -66, 1.5, '#1a1a1a')}
+      ${C(3, -66, 1.5, '#1a1a1a')}
+      ${C(0, -62, 1.5, '#ff8888')}
+      ${L(-3, -59, 3, -59, '#cc4444', 1)}
+      ${P('-10,-78 -6,-88 6,-88 10,-78', '#aaddff')}
+      ${C(0, -90, 2.5, '#ffcc00')}
+    `
+  }
+};
+
+const ALL_TYPES = Object.keys(CHARACTER_DEFS);
+
+let activeWalkers = [];
+let gathered = false;
+let gatheredChars = new Map();
+let lastSpawnMinuteKey = null;
+
+function createCharacter(type) {
+  const def = CHARACTER_DEFS[type];
+  const outer = document.createElementNS(SVG_NS, 'g');
+  outer.classList.add('char-position');
+
+  const inner = document.createElementNS(SVG_NS, 'g');
+  inner.classList.add('char-bob');
+  inner.innerHTML = def.svg();
+
+  outer.appendChild(inner);
+  return { outer, inner };
+}
+
+function spawnRandomWalk() {
+  const type = ALL_TYPES[Math.floor(Math.random() * ALL_TYPES.length)];
+  const def = CHARACTER_DEFS[type];
+
+  const dir = Math.random() < 0.5 ? 'ltr' : 'rtl';
+  const startX = dir === 'ltr' ? -120 : 920;
+  const endX   = dir === 'ltr' ?  920 : -120;
+  const flip   = dir === 'ltr' ? 1 : -1;
+
+  let y, endY;
+  if (def.isFlying) {
+    y = 80 + Math.random() * 100;
+    endY = y + (Math.random() < 0.5 ? 1 : -1) * (50 + Math.random() * 100);
+    endY = Math.max(50, Math.min(300, endY));
+  } else {
+    y = 375 + Math.random() * 20;
+    endY = y;
+  }
+
+  const duration = def.isFlying
+    ? 7000 + Math.random() * 4000
+    : 10000 + Math.random() * 5000;
+
+  const { outer, inner } = createCharacter(type);
+  inner.classList.add(def.isFlying ? 'fly' : 'walk');
+
+  outer.setAttribute('transform', `translate(${startX}, ${y}) scale(${flip}, 1)`);
+  charactersLayer.appendChild(outer);
+
+  activeWalkers.push({
+    g: outer,
+    startX, endX, y, endY,
+    duration,
+    startTime: performance.now(),
+    flip
+  });
+}
+
+function updateWalkers(ts) {
+  for (let i = activeWalkers.length - 1; i >= 0; i--) {
+    const w = activeWalkers[i];
+    const t = (ts - w.startTime) / w.duration;
+    if (t >= 1) {
+      w.g.remove();
+      activeWalkers.splice(i, 1);
+      continue;
+    }
+    const x = w.startX + (w.endX - w.startX) * t;
+    const y = w.y + (w.endY - w.y) * t;
+    w.g.setAttribute('transform', `translate(${x}, ${y}) scale(${w.flip}, 1)`);
+  }
+  requestAnimationFrame(updateWalkers);
+}
+requestAnimationFrame(updateWalkers);
+
+function startGathering() {
+  gathered = true;
+  activeWalkers.forEach(w => w.g.remove());
+  activeWalkers.length = 0;
+
+  const positions = [
+    { type: 'snegurochka', x: 230, y: 410, flip:  1 },
+    { type: 'bear',        x: 285, y: 405, flip:  1 },
+    { type: 'bunny',       x: 335, y: 415, flip:  1 },
+    { type: 'fox',         x: 380, y: 420, flip:  1 },
+    { type: 'deer',        x: 440, y: 420, flip: -1 },
+    { type: 'wolf',        x: 485, y: 410, flip: -1 },
+    { type: 'ded_moroz',   x: 540, y: 405, flip: -1 },
+    { type: 'bullfinch',   x: 370, y: 270, flip:  1 },
+    { type: 'owl',         x: 430, y: 290, flip: -1 }
+  ];
+
+  positions.forEach((p, i) => {
+    const { outer, inner } = createCharacter(p.type);
+    inner.classList.add('joy');
+    inner.style.animationDelay = (i * 0.12) + 's';
+    outer.setAttribute('transform', `translate(${p.x}, ${p.y}) scale(${p.flip}, 1)`);
+    charactersLayer.appendChild(outer);
+    gatheredChars.set(p.type, outer);
+  });
+}
+
+function endGathering() {
+  gathered = false;
+  gatheredChars.forEach(g => g.remove());
+  gatheredChars.clear();
+}
+
+function isGatheringTime(now) {
+  const m = now.getMonth(), d = now.getDate(), h = now.getHours(), mi = now.getMinutes();
+  if (m === 11 && d === 31 && h === 23 && mi >= 59) return true;
+  if (m === 0 && d === 1 && h < 3) return true;
+  return false;
+}
+
+function isCountdownHidden(now) {
+  const m = now.getMonth(), d = now.getDate(), h = now.getHours();
+  return m === 0 && d === 1 && h < 3;
+}
+
+function updateCharactersLogic() {
+  const now = getNow();
+  const shouldGather = isGatheringTime(now);
+
+  if (shouldGather && !gathered) startGathering();
+  else if (!shouldGather && gathered) endGathering();
+
+  if (!shouldGather) {
+    const key = Math.floor(now.getTime() / 60000);
+    if (lastSpawnMinuteKey === null) {
+      lastSpawnMinuteKey = key;
+    } else if (key !== lastSpawnMinuteKey) {
+      lastSpawnMinuteKey = key;
+      spawnRandomWalk();
+    }
+  }
+
+  const hide = isCountdownHidden(now);
+  const header = document.querySelector('.ui header');
+  const countdown = document.getElementById('countdown');
+  if (header) header.style.display = hide ? 'none' : '';
+  if (countdown) countdown.style.display = hide ? 'none' : '';
+}
+
+function resetCharacters() {
+  activeWalkers.forEach(w => w.g.remove());
+  activeWalkers.length = 0;
+  if (gathered) endGathering();
+  lastSpawnMinuteKey = null;
+  updateCharactersLogic();
+}
+
+/* ============================================================
+   6. ЧАСЫ / ОБНОВЛЕНИЕ
+   ============================================================ */
+function updateClock() {
+  const now = getNow();
+  const target = getTarget(now);
+  const diff = target - now;
+
+  const totalSec = Math.max(0, Math.floor(diff / 1000));
+  const days    = Math.floor(totalSec / 86400);
+  const hours   = Math.floor((totalSec % 86400) / 3600);
+  const minutes = Math.floor((totalSec % 3600) / 60);
+  const seconds = totalSec % 60;
+
+  document.getElementById('days').textContent = days;
+  document.getElementById('hours').textContent = pad(hours);
+  document.getElementById('minutes').textContent = pad(minutes);
+  document.getElementById('seconds').textContent = pad(seconds);
+
+  document.getElementById('currentTime').textContent =
+    `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+  const targetKey = target.getTime();
+
+  // Куранты: окно 23:57:00 – 23:58:00 (180..120 секунд до полуночи включительно)
+  if (totalSec <= 180 && totalSec >= 120) {
+    if (state.chimesDoneFor !== targetKey) {
+      state.chimesDoneFor = targetKey;
+      startChimes();
+    }
+  } else if (totalSec > 195) {
+    if (state.chimesDoneFor === targetKey) state.chimesDoneFor = null;
+  }
+
+  // Салют: 23:59:55 (5 секунд до полуночи)
+  if (totalSec <= 5 && totalSec >= 0) {
+    if (state.fireworksDoneFor !== targetKey) {
+      state.fireworksDoneFor = targetKey;
+      startFireworksShow();
+    }
+  } else if (totalSec > 10) {
+    if (state.fireworksDoneFor === targetKey) {
+      state.fireworksDoneFor = null;
+      stopFireworksShow();
+    }
+  }
+
+  updateCharactersLogic();
+}
+
+setInterval(updateClock, 100);
+updateClock();
+
+/* ============================================================
+   7. УПРАВЛЕНИЕ ВРЕМЕНЕМ
+   ============================================================ */
+const timeInput = document.getElementById('timeInput');
+const setBtn = document.getElementById('setBtn');
+const resetBtn = document.getElementById('resetBtn');
+
+function setInputToNow() {
+  const now = new Date();
+  timeInput.value = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+}
+setInputToNow();
+
+setBtn.addEventListener('click', () => {
+  const val = timeInput.value;
+  if (!val) return;
+
+  const parts = val.split(':').map(Number);
+  if (parts.some(isNaN)) return;
+
+  const h = parts[0] ?? 0;
+  const m = parts[1] ?? 0;
+  const s = parts[2] ?? 0;
+
+  const realNow = new Date();
+  const nextNY = getTarget(realNow);
+  const base = new Date(nextNY.getFullYear() - 1, 11, 31, h, m, s, 0);
+
+  timeOffset = base.getTime() - realNow.getTime();
+
+  state.chimesDoneFor = null;
+  state.fireworksDoneFor = null;
+  stopFireworksShow();
+  clearToast();
+
+  resetCharacters();
+  ensureAudio();
+  updateClock();
+});
+
+resetBtn.addEventListener('click', () => {
+  timeOffset = 0;
+  state.chimesDoneFor = null;
+  state.fireworksDoneFor = null;
+  stopFireworksShow();
+  clearToast();
+  setInputToNow();
+  resetCharacters();
+  updateClock();
+});
+</script>
+</body>
+</html>
